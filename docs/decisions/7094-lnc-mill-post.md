@@ -26,7 +26,8 @@ control has run this post's own output yet, so the state is **drafted**.
    independently, so a diagonal rapid does not follow the line.
 5. **A full circle is two half circles, and each arc is checked.** The
    manuals show no full-circle block, and the control alarms on an arc whose
-   end is off its circle. The post refuses above 0.005 mm as written.
+   end is off its circle. The post refuses above 0.005 mm as written, or above
+   the `controller.arc_tolerance` that the machine file states.
 6. **Tapping is `G84` alone**, as in the programs. The manual's examples put
    it between `M29 S..` and `M28`; the option `rigidTapM29` writes that, and
    peck tapping needs it.
@@ -58,7 +59,8 @@ G76: its shift direction is a machine parameter.
 
 **Not settled by the manuals, to check on a control.** The 2016 manual lists
 G21 but not G20, and says that writing G21 can raise alert 510211, so an inch program is the least
-certain output. The sense of A depends on how the table is mounted. `(...)` comments need comment type 1. M codes other than
+certain output. It carries a note to set the control to inch first. The alert
+is a reminder that a switch of units needs a reset (maintenance manual). The sense of A depends on how the table is mounted. `(...)` comments need comment type 1. M codes other than
 M00, M01, M02, M30, M98 and M99 belong to the machine builder.
 
 **Cost to change.** Each item is one function in the script and its goldens

@@ -107,6 +107,9 @@ path in the label. Check this path when two scripts have similar names.
   line; check the direction of A before a cut. To drill or tap at an angle,
   use a setup that turns the part and set the post option for it. Work offsets
   `G54P1` and up need `controller.work_offset_max` in the machine file.
+  If parameter 50048 (the arc limit) is not 0.005 mm, state it as
+  `controller.arc_tolerance`. For an inch program, set the control to inch
+  before you set the offsets and tool lengths.
   Probing, B and C tilts, fine boring and left-hand taps are refused by name.
 - **Tormach milling:** consecutive sections that use the same loaded tool
   skip the repeated G30/M6. Tool compensation and safe clearance still

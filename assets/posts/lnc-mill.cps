@@ -29,6 +29,7 @@
 //    with Z up, and G93 for a cut that turns A (USE). See "the 4th axis".
 //  - A full circle is two half circles: the manuals show no full-circle block.
 //  - I J K must hold one radius at both ends (PM16 p. 7; 5 um in PM04).
+//    A machine file can state the limit as controller.arc_tolerance.
 //  - There is no G43.4, G05.1 or #5061 in the manuals, and the unit of the
 //    G68 angle is a parameter (PM16 p. 60): a B or C tilt, probing and
 //    control-side rotation are refused, never guessed.
@@ -287,6 +288,9 @@ function onOpen() {
   var o = oWord();
   writeln((o ? o + " " : "") + "(" + said + ")");
   headerExtras();
+  // A switch of units leaves the work offsets and tool lengths to be set
+  // again (PM16 p. 18), so an inch program says what it needs.
+  if (inch) note("INCH PROGRAM - SET THE CONTROL TO INCH BEFORE THE OFFSETS");
   block([inch ? "G20" : "G21"]);  // alone in its block, before any coordinate word (PM04, G20/G21)
   writeStartProgramLines();
 }
@@ -343,7 +347,7 @@ function onToolChange(number, name) {
   tNo = number;
   toolName = clean(name);
   toolWait = true;
-  if (!(tNo >= 1 && tNo <= 99)) msg("tool " + tNo + " - this control's offset registers for H and D run from 1 to 99");
+  if (!(tNo >= 1 && tNo <= 99)) msg("tool " + tNo + " - this control's radius offsets (D) run from 1 to 99");
 }
 
 // -------------------------------------------------------------- coolant
@@ -974,7 +978,9 @@ function onCircular() {
 // One arc block. The control alarms when the end is off the circle by
 // more than parameter 50048 (PM16 p. 7; 5 um in PM04), so the written
 // numbers are checked here first. I J K are increments from the start.
+// The machine file states another limit as controller.arc_tolerance (#9381).
 var IJK = { X: "I", Y: "J", Z: "K" };
+function arcLimit() { var t = Number(mch().arcTolerance); return t > 0 ? t : 0.005; }  // mm
 function arcBlock(g, pg, ax, from, to, mid, f) {
   var r = [], words = [];
   function num(word) { return Number(word.substring(1)); }
@@ -984,8 +990,8 @@ function arcBlock(g, pg, ax, from, to, mid, f) {
   r[0] = Math.sqrt(num(inc[0]) * num(inc[0]) + num(inc[1]) * num(inc[1]));
   r[1] = Math.sqrt(e[0] * e[0] + e[1] * e[1]);
   var off = Math.abs(r[0] - r[1]) * (inch ? 25.4 : 1);
-  if (!(r[0] > 0) || off > 0.005 + 1e-9) {
-    msgOnce("arc", "an arc's end is " + off.toFixed(4) + " mm off its circle as written - the control alarms above 0.005 mm");
+  if (!(r[0] > 0) || off > arcLimit() + 1e-9) {
+    msgOnce("arc", "an arc's end is " + off.toFixed(4) + " mm off its circle as written - the control alarms above " + arcLimit() + " mm (parameter 50048)");
     return false;
   }
   words = [planeWord(pg), g, wx(to.X), wy(to.Y), wz(to.Z)].concat(inc, [f]);

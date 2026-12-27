@@ -121,6 +121,26 @@ fn a_full_circle_is_two_half_circles_and_an_arc_off_its_circle_is_refused() {
 }
 
 #[test]
+fn the_machine_file_states_the_arc_limit_of_the_control() {
+    // The written end is 0.003 mm off the circle.
+    let arc = "Rapid X 10000 Y 0 Z 5000\nFeed X 10000 Y 0 Z -1000 F 200000\nArc CCW X 0 Y 10003 Z -1000 F 600000 I 0 J 0\nRapid X 0 Y 10003 Z 5000\n";
+    let with = |limit: Value| {
+        let mut m = machine();
+        m["arcTolerance"] = limit;
+        run_on(&m, &op(1, "", arc), &Value::Null)
+    };
+    for limit in [Value::Null, json!(0.004)] {
+        let out = with(limit).expect("within the limit");
+        assert!(out.warnings.is_empty() && out.program.contains("G03 X0. Y10.003 Z-1. I-10. J0."), "{}", out.program);
+    }
+    let said = match with(json!(0.002)) {
+        Err(e) => e,
+        Ok(out) => out.warnings.join("\n"),
+    };
+    assert!(said.contains("above 0.002 mm (parameter 50048)"), "{said}");
+}
+
+#[test]
 fn wear_compensation_writes_the_tool_number_as_d() {
     let body = "Rapid X 0 Y -9000 Z 5000\nFeed X 0 Y -9000 Z -1000 F 200000\nCOMP LEFT 3000 WEAR\nFeed X 0 Y 0 Z -1000 F 600000\nFeed X 20000 Y 0 Z -1000 F 600000\nCOMP OFF\nFeed X 20000 Y -9000 Z -1000 F 600000\n";
     let text = posted(&op(12, "", body), &Value::Null);
@@ -170,6 +190,8 @@ fn a_program_number_is_written_only_when_stated_and_never_a_macro_number() {
 #[test]
 fn an_inch_program_writes_g20_and_inches() {
     let text = posted(&op(1, "", CUT), &json!({ "Units": "inch" }));
+    in_order(&text, &["(INCH PROGRAM - SET THE CONTROL TO INCH BEFORE THE OFFSETS)", "G20"]);
+    assert!(!posted(&op(1, "", CUT), &Value::Null).contains("INCH"));
     assert!(text.contains("\nG20\n") && text.contains("G01 X0.7874 Y0. Z-0.0394 F23.62"), "{text}");
 }
 
