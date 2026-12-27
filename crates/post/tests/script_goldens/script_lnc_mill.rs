@@ -204,3 +204,15 @@ fn a_rapid_from_an_unknown_height_is_refused_and_never_loses_its_z_move() {
         in_order(&known_height.program, &["G00 Z30.", "G00 X40. Y9."]);
     }
 }
+
+/// The operator is asked to clamp the part again: Z goes up first, whatever the name of the next setup.
+#[test]
+fn a_setup_change_lifts_z_also_when_the_next_setup_has_no_writable_name() {
+    for (name, said) in [("Back", "BACK"), ("()", "UNNAMED SETUP")] {
+        for (ask, code) in [("stop", "M00"), ("optional-stop", "M01")] {
+            let first = op(1, "", CUT).replace("ENDSECTION\n", &format!("PARAM SetupChange {name}\nPARAM AfterOperation {ask}\nENDSECTION\n"));
+            let text = posted(&(first + &op(2, "", CUT)), &Value::Null).to_uppercase();
+            in_order(&text, &["G90 G53 G00 Z0.", &format!("(SETUP CHANGE - NEXT: {said})"), code]);
+        }
+    }
+}

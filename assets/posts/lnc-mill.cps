@@ -143,7 +143,7 @@ var tNo = 0, toolWait = false, loaded = 0;   // loaded: the tool in the spindle
 var sectionOpen = false, secStarted = 0;
 var coolant = "", coolantAsk = "flood";      // the M-code this section started; its PARAM Coolant
 var opWho = "";                              // the section's OperationName, for refusals
-var afterAsk = "", setupNext = "", homedAt = -1;
+var afterAsk = "", setupNext = null, homedAt = -1;
 var zUp = false;                             // Z stands at its retract height
 var orgX = 0, orgY = 0, orgZ = 0;            // the work offset's origin: the stream speaks world coordinates
 var clearZ = null, hopZ = null;              // the section's ClearancePlane and RetractPlane (world)
@@ -455,10 +455,10 @@ function endPreamble() {
 // PARAM AfterOperation, once the spindle has stopped.
 function afterOp() {
   var ask = afterAsk, next = setupNext;
-  afterAsk = ""; setupNext = "";
+  afterAsk = ""; setupNext = null;  // null: no setup change; "": a name with no writable character
   if (!ask) return;
   if (ask === "optional-stop" || ask === "stop") {
-    if (next) { retractZ(); note("SETUP CHANGE - NEXT: " + next); }
+    if (next !== null) { retractZ(); note("SETUP CHANGE - NEXT: " + (next || "UNNAMED SETUP")); }
     block([ask === "stop" ? "M00" : "M01"]);
   } else if (ask === "home") {
     retractZ();
@@ -676,6 +676,7 @@ function indexFor(p, what) {
     note("A AXIS - " + wcsWord + " Y0 Z0 ON THE A CENTRE LINE");
   }
   if (aNow === null || Math.abs(word - aNow) > A_EPS) aTurn(word);
+  if (turnsA()) aUnclamp();  // also when A already stands there: never with the tool in the cut
   aSection = turn !== 0 ? 0 : ax.sign * word;
   return true;
 }

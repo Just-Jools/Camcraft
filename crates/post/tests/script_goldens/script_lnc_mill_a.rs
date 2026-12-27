@@ -200,6 +200,16 @@ fn a_cut_that_turns_a_is_timed_block_by_block_with_the_clamp_off() {
     }
 }
 
+/// The usual order of a job: the top first, then a cut that turns A and starts where A stands.
+#[test]
+fn the_clamp_opens_with_z_up_also_when_a_already_stands_at_the_start_angle() {
+    let text = posted(&free(), &(op("TOP", 1, "", CUT) + &op("WRAP", 1, TURNS, &wrapped(90.0, 9).0) + &op("TOP2", 1, "", CUT)), &Value::Null);
+    let wrap = text.split("(OPERATION: ").nth(2).expect("WRAP");
+    in_order(wrap, &["S3000 M03", "M11", "M08", "G00 X0. Y0.", "G00 G43 H01 Z50."]);
+    assert_eq!((wrap.matches("M11").count(), wrap.matches("M10").count()), (1, 1), "off once, on once:\n{text}");
+    in_order(wrap, &["G94", "G00 Z40.", "M10", "M09"]);
+}
+
 #[test]
 fn g05_stands_before_the_first_x_y_and_ends_with_the_operation() {
     let p3 = json!({ "highSpeedMode": "P3" });
