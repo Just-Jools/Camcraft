@@ -906,7 +906,7 @@ function onRapid() {
     return;
   }
   var t = tipWords(p.X, p.Y, p.Z), f = tipWords(p.StartX, p.StartY, p.StartZ);
-  if (!has(p.StartX) || !has(p.StartY)) f[0] = "";
+  if (!has(p.StartX) || !has(p.StartY)) f[0] = f[1] = "";
   var xy = ["G00", t[0], t[1]], z = ["G00", t[2]];
   if (!t[2] || t[2] === f[2]) block(xy);
   else if (t[0] === f[0] && t[1] === f[1]) block(z);

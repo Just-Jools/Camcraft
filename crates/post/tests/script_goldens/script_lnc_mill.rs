@@ -198,7 +198,9 @@ fn a_rapid_from_an_unknown_height_is_refused_and_never_loses_its_z_move() {
     };
     let out = without("StartZ");
     assert!(out.warnings.iter().any(|w| w.contains("a rapid from an unknown height")), "{:?}\n{}", out.warnings, out.program);
-    let known_height = without("StartX");
-    assert!(known_height.warnings.is_empty(), "{:?}", known_height.warnings);
-    in_order(&known_height.program, &["G00 Z30.", "G00 X40. Y9."]);
+    for start in ["StartX", "StartY"] {
+        let known_height = without(start);
+        assert!(known_height.warnings.is_empty(), "{:?}", known_height.warnings);
+        in_order(&known_height.program, &["G00 Z30.", "G00 X40. Y9."]);
+    }
 }
