@@ -212,6 +212,9 @@ fn g05_stands_before_the_first_x_y_and_ends_with_the_operation() {
     let all = json!({ "highSpeedMode": "P5", "highSpeedOn": "all" });
     assert!(posted(&free(), &rough, &all).contains("G05 P5\n"));
     assert!(!posted(&free(), &op("HOLES", 1, "PARAM OperationKind drill\nPARAM Smoothing 0.01\n", CUT), &all).contains("G05"));
+    let cycle_first = "CYCLE DRILL X 0 Y 0 Z 20000 R 35000 Q 0 P 0 F 100000\n";
+    let first = posted(&free(), &op("HOLE FIRST", 1, "PARAM OperationKind contour\n", cycle_first), &all);
+    assert!(!first.contains("G05"), "not switched on and off before a canned cycle:\n{first}");
     let off = posted(&free(), &op("FINISH", 1, smooth, CUT), &Value::Null);
     assert!(!off.lines().any(|l| l.starts_with("G05")) && off.contains("PICK A G05 LEVEL"), "{off}");
 }

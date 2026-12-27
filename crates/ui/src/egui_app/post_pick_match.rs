@@ -147,7 +147,7 @@ pub(super) fn spec(name: &str) -> Option<PostSpec> {
         "RichAuto DSP A11" => s(Some(RichAuto), 3, 3),
         "Mach3" => s(Some(Mach3), 3, 3),
         "Centroid CNC12 Mill" => s(Some(Centroid), 3, 3),
-        "LNC Mill" => s(Some(Lnc), 3, 3),
+        "LNC Mill" => s(Some(Lnc), 3, 4),
         "Fanuc Lathe" => s(Some(Fanuc), 2, 4),
         "Doosan Puma Lathe" => s(Some(Fanuc), 2, 2),
         "Haas Lathe" => s(Some(Haas), 2, 2),

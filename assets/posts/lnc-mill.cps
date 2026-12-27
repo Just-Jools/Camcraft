@@ -851,7 +851,7 @@ function traverseZ(z) {  // the height the G43 block goes to; null when unstated
 // to the clearance height, in one block (PM16's own example:
 // G43 G00 H01 Z150.), and Z goes on to where the move is or starts.
 // False: refused.
-function firstTraverse(x, y, z) {
+function firstTraverse(x, y, z, cycle) {
   if (!xyUnknown) return true;
   // In a turned frame the clearance is the record's own height, not the
   // section's world plane.
@@ -862,7 +862,7 @@ function firstTraverse(x, y, z) {
     return false;
   }
   if (coolant) block([coolant]);
-  highSpeedStart();
+  if (!cycle) highSpeedStart();
   block(["G00", w("X", q[0]), w("Y", q[1])]);
   block(["G00", "G43", "H" + pad2(tNo), wz(c)]);
   if (has(z) && w("Z", q[2]) !== wz(c)) block(["G00", w("Z", q[2])]);
@@ -899,10 +899,16 @@ function onRapid() {
   if (aNext !== null) { turnMove(p, true); return; }
   g94();
   if (xyUnknown) { firstTraverse(p.X, p.Y, p.Z); return; }
+  // The order of the two blocks needs the start height. tip() would read a
+  // missing start as a number, so each start word is asked for first.
+  if (!has(p.StartZ) || (aSection && !has(p.StartY))) {
+    msgOnce("rapidStart", "a rapid from an unknown height - refused: the post cannot tell if Z must move before X and Y");
+    return;
+  }
   var t = tipWords(p.X, p.Y, p.Z), f = tipWords(p.StartX, p.StartY, p.StartZ);
   if (!has(p.StartX) || !has(p.StartY)) f[0] = "";
   var xy = ["G00", t[0], t[1]], z = ["G00", t[2]];
-  if (!f[2] || t[2] === f[2]) block(xy);
+  if (!t[2] || t[2] === f[2]) block(xy);
   else if (t[0] === f[0] && t[1] === f[1]) block(z);
   else if (Number(t[2].substring(1)) > Number(f[2].substring(1))) { block(z); block(xy); }
   else { block(xy); block(z); }
@@ -1054,8 +1060,7 @@ function onCycle() {
   }
   var f = g === "G84" ? "F" + fu(p.FeedRate) : feedWord(p, "canned cycle " + g);
   highSpeedOff();
-  if (!f || !firstTraverse(p.X, p.Y, p.R)) return;
-  highSpeedOff();
+  if (!f || !firstTraverse(p.X, p.Y, p.R, true)) return;
   if (!cycleSeat(p)) return;
   var sig = [g, p.Z, p.R, p.Q, ms, f].join("|");
   if (inCycle && sig === cycleSig) block([wx(p.X), wy(p.Y)]);

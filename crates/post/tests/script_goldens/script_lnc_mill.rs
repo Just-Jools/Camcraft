@@ -177,3 +177,28 @@ fn an_inch_program_writes_g20_and_inches() {
 fn a_tool_change_is_followed_by_x_and_y_with_no_z_word_between() {
     in_order(&posted(&op(1, "", CUT), &json!({})), &["T01 M06", "S3000 M03", "M08", "G00 X0. Y0.", "G00 G43 H01 Z50."]);
 }
+
+/// The engine sends the header notes through `onComment`: whole, not cut at 40 characters.
+#[test]
+fn a_program_note_is_written_whole_and_cannot_end_the_program() {
+    let cps = std::fs::read_to_string(recorded::repo().join("assets/posts/lnc-mill.cps")).expect("read");
+    let note = "THE MODEL WAS CHECKED AT A REDUCED ACCURACY OF 0.02 MM (SEE %SETUP%)".to_owned();
+    let id = camcraft_post::post::js::ProgramId { notes: vec![note], ..Default::default() };
+    let text = engine::run_program_with(&cps, &machine(), &op(1, "", CUT), &Value::Null, &id).expect("runs").program;
+    in_order(&text, &["G21", "(THE MODEL WAS CHECKED AT A REDUCED ACCURACY OF 0.02 MM SEE SETUP)"]);
+}
+
+#[test]
+fn a_rapid_from_an_unknown_height_is_refused_and_never_loses_its_z_move() {
+    let cps = std::fs::read_to_string(recorded::repo().join("assets/posts/lnc-mill.cps")).expect("read");
+    let body = CUT.to_owned() + "Rapid X 40000 Y 9000 Z 30000\n";
+    let without = |start: &str| {
+        let src = format!("{cps}\nvar lncRapid = onRapid;\nonRapid = function () {{ if (properties.Z === 30) properties.{start} = null; lncRapid(); }};\n");
+        engine::run_with(&src, &machine(), &op(1, "", &body), &Value::Null).expect("runs")
+    };
+    let out = without("StartZ");
+    assert!(out.warnings.iter().any(|w| w.contains("a rapid from an unknown height")), "{:?}\n{}", out.warnings, out.program);
+    let known_height = without("StartX");
+    assert!(known_height.warnings.is_empty(), "{:?}", known_height.warnings);
+    in_order(&known_height.program, &["G00 Z30.", "G00 X40. Y9."]);
+}
